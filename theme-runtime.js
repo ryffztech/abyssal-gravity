@@ -113,6 +113,40 @@
     return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
   }
 
+  function rgbToHsv(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const d = max - min;
+    let h = 0;
+    if (d !== 0) {
+      if (max === rn) h = 60 * (((gn - bn) / d) % 6);
+      else if (max === gn) h = 60 * ((bn - rn) / d + 2);
+      else h = 60 * ((rn - gn) / d + 4);
+    }
+    if (h < 0) h += 360;
+    const s = max === 0 ? 0 : d / max;
+    return { h, s, v: max };
+  }
+
+  function hsvToHex(h, s, v) {
+    const hh = ((h % 360) + 360) % 360;
+    const c = v * s;
+    const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (hh < 60) { r = c; g = x; }
+    else if (hh < 120) { r = x; g = c; }
+    else if (hh < 180) { g = c; b = x; }
+    else if (hh < 240) { g = x; b = c; }
+    else if (hh < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = (n) => Math.max(0, Math.min(255, Math.round((n + m) * 255))).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
   function lerp(a, b, t) {
     return a + (b - a) * t;
   }
@@ -1548,23 +1582,165 @@
     colorRow.className = 'ocean-color-row';
     const colorLbl = document.createElement('label');
     colorLbl.className = 'ocean-row-label';
-    colorLbl.htmlFor = 'ocean-ctrl-color';
+    colorLbl.htmlFor = 'ocean-ctrl-color-hex';
     colorLbl.textContent = 'Primary Glow Color';
-    const colorInput = document.createElement('input');
-    colorInput.type = 'color';
-    colorInput.id = 'ocean-ctrl-color';
-    colorInput.className = 'ocean-color-input';
-    colorInput.value = state.colors.primaryGlow;
-    colorInput.addEventListener('input', () => {
-      state.colors.primaryGlow = colorInput.value;
+
+    const colorControls = document.createElement('div');
+    colorControls.className = 'ocean-color-controls';
+
+    const hexInput = document.createElement('input');
+    hexInput.type = 'text';
+    hexInput.id = 'ocean-ctrl-color-hex';
+    hexInput.className = 'ocean-hex-input';
+    hexInput.value = state.colors.primaryGlow;
+    hexInput.maxLength = 7;
+    hexInput.spellcheck = false;
+    hexInput.setAttribute('aria-label', 'Primary glow hex color');
+
+    const swatchBtn = document.createElement('button');
+    swatchBtn.type = 'button';
+    swatchBtn.id = 'ocean-ctrl-color';
+    swatchBtn.className = 'ocean-color-swatch';
+    swatchBtn.setAttribute('aria-expanded', 'false');
+    swatchBtn.setAttribute('aria-label', 'Toggle custom color picker');
+    const swatchFill = document.createElement('span');
+    swatchFill.className = 'ocean-color-swatch-fill';
+    swatchFill.style.background = state.colors.primaryGlow;
+    swatchBtn.appendChild(swatchFill);
+
+    colorControls.appendChild(hexInput);
+    colorControls.appendChild(swatchBtn);
+    colorRow.appendChild(colorLbl);
+    colorRow.appendChild(colorControls);
+    secColor.appendChild(colorRow);
+
+    // Inline dark-glass HSV color picker (never overflows or clips off the right screen edge!)
+    const pickerBox = document.createElement('div');
+    pickerBox.className = 'ocean-color-picker';
+    pickerBox.setAttribute('data-open', 'false');
+
+    const svBox = document.createElement('div');
+    svBox.className = 'ocean-sv-box';
+    const svWhite = document.createElement('div');
+    svWhite.className = 'ocean-sv-white';
+    const svBlack = document.createElement('div');
+    svBlack.className = 'ocean-sv-black';
+    const svThumb = document.createElement('div');
+    svThumb.className = 'ocean-sv-thumb';
+    svBox.appendChild(svWhite);
+    svBox.appendChild(svBlack);
+    svBox.appendChild(svThumb);
+
+    const hueSlider = document.createElement('input');
+    hueSlider.type = 'range';
+    hueSlider.className = 'ocean-hue-range';
+    hueSlider.min = '0';
+    hueSlider.max = '360';
+    hueSlider.step = '1';
+    hueSlider.setAttribute('aria-label', 'Glow color hue');
+
+    pickerBox.appendChild(svBox);
+    pickerBox.appendChild(hueSlider);
+    secColor.appendChild(pickerBox);
+
+    const initRgb = hexToRgb(state.colors.primaryGlow);
+    let pickerHsv = rgbToHsv(initRgb.r, initRgb.g, initRgb.b);
+
+    function renderColorPickerVisuals(syncHexField = true) {
+      svBox.style.backgroundColor = `hsl(${Math.round(pickerHsv.h)}, 100%, 50%)`;
+      svThumb.style.left = `${(pickerHsv.s * 100).toFixed(1)}%`;
+      svThumb.style.top = `${((1 - pickerHsv.v) * 100).toFixed(1)}%`;
+      hueSlider.value = String(Math.round(pickerHsv.h));
+      swatchFill.style.background = state.colors.primaryGlow;
+      if (syncHexField && document.activeElement !== hexInput) {
+        hexInput.value = state.colors.primaryGlow;
+      }
+    }
+
+    function applyPickerColor(immediatePersist = false) {
+      state.colors.primaryGlow = hsvToHex(pickerHsv.h, pickerHsv.s, pickerHsv.v);
+      renderColorPickerVisuals(true);
       updatePresetHighlight();
       applyThemeStyles();
-      persistConfig(false);
+      persistConfig(immediatePersist);
+    }
+
+    function updateSvFromPointer(e, immediatePersist = false) {
+      const rect = svBox.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      pickerHsv.s = clampNum((e.clientX - rect.left) / rect.width, 0, 1, pickerHsv.s);
+      pickerHsv.v = clampNum(1 - (e.clientY - rect.top) / rect.height, 0, 1, pickerHsv.v);
+      applyPickerColor(immediatePersist);
+    }
+
+    svBox.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try {
+        svBox.setPointerCapture(e.pointerId);
+      } catch {}
+      updateSvFromPointer(e, false);
     });
-    controls.primaryGlow = colorInput;
-    colorRow.appendChild(colorLbl);
-    colorRow.appendChild(colorInput);
-    secColor.appendChild(colorRow);
+    svBox.addEventListener('pointermove', (e) => {
+      if (e.buttons !== 1) return;
+      updateSvFromPointer(e, false);
+    });
+    svBox.addEventListener('pointerup', (e) => {
+      try {
+        svBox.releasePointerCapture(e.pointerId);
+      } catch {}
+      updateSvFromPointer(e, true);
+    });
+
+    hueSlider.addEventListener('input', () => {
+      pickerHsv.h = clampNum(hueSlider.value, 0, 360, pickerHsv.h);
+      applyPickerColor(false);
+    });
+    hueSlider.addEventListener('change', () => {
+      persistConfig(true);
+    });
+
+    swatchBtn.addEventListener('click', () => {
+      const nextOpen = pickerBox.getAttribute('data-open') !== 'true';
+      pickerBox.setAttribute('data-open', nextOpen ? 'true' : 'false');
+      swatchBtn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      if (nextOpen) renderColorPickerVisuals(true);
+    });
+
+    hexInput.addEventListener('input', () => {
+      let raw = hexInput.value.trim();
+      if (!raw.startsWith('#')) raw = `#${raw}`;
+      if (/^#[0-9a-fA-F]{3}$/.test(raw)) {
+        raw = `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}`;
+      }
+      if (isValidHex(raw)) {
+        state.colors.primaryGlow = raw.toLowerCase();
+        const rgbVal = hexToRgb(state.colors.primaryGlow);
+        pickerHsv = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b);
+        renderColorPickerVisuals(false);
+        updatePresetHighlight();
+        applyThemeStyles();
+        persistConfig(false);
+      }
+    });
+    hexInput.addEventListener('blur', () => {
+      hexInput.value = state.colors.primaryGlow;
+      persistConfig(true);
+    });
+    hexInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        hexInput.blur();
+      }
+    });
+
+    controls.primaryGlow = {
+      setHex(hex) {
+        const clean = isValidHex(hex) ? hex.toLowerCase() : DEFAULT_CONFIG.colors.primaryGlow;
+        const rgbVal = hexToRgb(clean);
+        pickerHsv = rgbToHsv(rgbVal.r, rgbVal.g, rgbVal.b);
+        renderColorPickerVisuals(true);
+      }
+    };
+    renderColorPickerVisuals(true);
 
     const depthSlider = createSliderRow(
       'ocean-ctrl-depth',
@@ -2086,7 +2262,9 @@
   function syncControlsFromState() {
     if (!controls.enabled) return;
     controls.enabled.checked = state.enabled;
-    controls.primaryGlow.value = state.colors.primaryGlow;
+    if (controls.primaryGlow && typeof controls.primaryGlow.setHex === 'function') {
+      controls.primaryGlow.setHex(state.colors.primaryGlow);
+    }
     updatePresetHighlight();
     setSliderControl(controls.backgroundDepth, state.colors.backgroundDepth);
     setSliderControl(controls.glowIntensity, state.colors.glowIntensity);
