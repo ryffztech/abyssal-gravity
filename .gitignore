@@ -1,0 +1,6 @@
+daemon.pid
+*.tmp-*
+assets/*
+!assets/.gitkeep
+.DS_Store
+Thumbs.db

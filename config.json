@@ -1,0 +1,37 @@
+{
+  "version": 3,
+  "enabled": true,
+  "colors": {
+    "primaryGlow": "#00d4ff",
+    "backgroundDepth": 0.92,
+    "glowIntensity": 0.85
+  },
+  "effects": {
+    "ambientJellyfish": true,
+    "ambientCount": 9,
+    "ambientOpacity": 0.65,
+    "cursorMode": "follower",
+    "cursorJellyfish": true,
+    "cursorSmoothness": 0.12,
+    "cursorSize": 28,
+    "sidebarDividerGlow": true,
+    "waveGlow": true,
+    "waveSpeed": 6.0,
+    "sidebarDividerPulse": true,
+    "volumetricRays": true
+  },
+  "mascot": {
+    "enabled": false,
+    "imagePath": "",
+    "imageData": "",
+    "position": "sidebar-divider",
+    "customX": 24,
+    "customY": 24,
+    "scale": 1.0,
+    "opacity": 0.95
+  },
+  "cdp": {
+    "fallbackPort": 9222,
+    "pollIntervalMs": 2000
+  }
+}

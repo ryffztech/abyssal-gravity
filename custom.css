@@ -1,0 +1,1274 @@
+/**
+ * @name        Abyssal Gravity
+ * @description Deep Ocean Bioluminescent Theme & Interactive Overlay Engine for Google Antigravity Desktop App 2.x
+ * @version     1.4.0
+ *
+ * Strict Layout & Performance Rules:
+ *  - Never alters native Antigravity padding, margin, gap, width, height, flex, display, or position.
+ *  - Zero @property animations on :root. Only GPU-composited transform, opacity, and background-position
+ *    on dedicated divider/shimmer elements for buttery 60Hz-165Hz smoothness.
+ */
+
+/* ============================================================================
+ * 1. Core Ocean Theme Parameters & Antigravity 2.x Design Token Overrides
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"],
+:root[data-ocean-theme="active"] body,
+:root[data-ocean-theme="active"] .dark,
+:root[data-ocean-theme="active"] .agy-shell,
+:root[data-ocean-theme="active"] .agy-inset-shell {
+  --shell-canvas: var(--ocean-bg-base) !important;
+}
+
+:root[data-ocean-theme="active"] {
+  --ocean-accent: #00d4ff;
+  --ocean-accent-rgb: 0, 212, 255;
+  --ocean-accent-deep: #0ea5e9;
+  --ocean-glow-intensity: 0.85;
+  --ocean-bg-depth: 0.92;
+  --ocean-wave-speed: 6s;
+
+  /* Abyssal ocean surfaces computed from depth */
+  --ocean-bg-base: #02060d;
+  --ocean-bg-sidebar: #040b16;
+  --ocean-bg-surface: #071324;
+  --ocean-bg-elevated: #0b1b30;
+  --ocean-bg-glass: rgba(6, 18, 34, 0.72);
+  --ocean-border-subtle: rgba(var(--ocean-accent-rgb), 0.16);
+  --ocean-border-strong: rgba(var(--ocean-accent-rgb), 0.36);
+
+  /* High-contrast accessible foregrounds (WCAG AA/AAA) */
+  --ocean-fg-primary: #e6f3ff;
+  --ocean-fg-secondary: #9cc0db;
+  --ocean-fg-muted: #789bb8;
+
+  /* Antigravity 2.x Native Tokens */
+  --background: var(--ocean-bg-base) !important;
+  --foreground: var(--ocean-fg-primary) !important;
+  --content: transparent !important;
+  --primary: var(--ocean-accent) !important;
+  --primary-foreground: #02101c !important;
+  --secondary: rgba(var(--ocean-accent-rgb), 0.11) !important;
+  --secondary-foreground: var(--ocean-fg-primary) !important;
+  --muted: rgba(14, 34, 58, 0.62) !important;
+  --muted-foreground: var(--ocean-fg-secondary) !important;
+  --placeholder: var(--ocean-fg-muted) !important;
+  --sidebar: var(--ocean-bg-sidebar) !important;
+  --sidebar-secondary: rgba(var(--ocean-accent-rgb), 0.14) !important;
+  --sidebar-muted: rgba(var(--ocean-accent-rgb), 0.07) !important;
+  --card: var(--ocean-bg-surface) !important;
+  --card-border: var(--ocean-border-subtle) !important;
+  --border: var(--ocean-border-subtle) !important;
+  --link: #38e0ff !important;
+  --code-foreground: #d8efff !important;
+  --focus-ring-color: var(--ocean-accent) !important;
+  --success: #34d399 !important;
+  --warning: #fbbf24 !important;
+  --error: #fb7185 !important;
+
+  /* Onyx / Editor / VS Code Compatibility Tokens */
+  --onyx-frame: var(--ocean-bg-sidebar) !important;
+  --onyx-well: var(--ocean-bg-base) !important;
+  --onyx-raised: var(--ocean-bg-elevated) !important;
+  --onyx-selected: rgba(var(--ocean-accent-rgb), 0.16) !important;
+  --vscode-foreground: var(--ocean-fg-primary) !important;
+  --vscode-editor-background: var(--ocean-bg-base) !important;
+  --vscode-editor-foreground: var(--ocean-fg-primary) !important;
+  --vscode-sideBar-background: var(--ocean-bg-sidebar) !important;
+  --vscode-sideBar-foreground: var(--ocean-fg-secondary) !important;
+  --vscode-titleBar-activeBackground: var(--ocean-bg-sidebar) !important;
+  --vscode-titleBar-activeForeground: var(--ocean-fg-primary) !important;
+  --vscode-input-background: var(--ocean-bg-glass) !important;
+  --vscode-input-foreground: var(--ocean-fg-primary) !important;
+  --vscode-input-border: var(--ocean-border-subtle) !important;
+  --vscode-focusBorder: var(--ocean-accent) !important;
+  --vscode-list-hoverBackground: rgba(var(--ocean-accent-rgb), 0.09) !important;
+  --vscode-list-activeSelectionBackground: rgba(var(--ocean-accent-rgb), 0.18) !important;
+  --vscode-list-activeSelectionForeground: #f0f9ff !important;
+  --vscode-textLink-foreground: #38e0ff !important;
+}
+
+/* Tailwind v4 mirrors --color-* directly for utility classes */
+:root[data-ocean-theme="active"] body {
+  --color-background: var(--background) !important;
+  --color-foreground: var(--foreground) !important;
+  --color-content: var(--content) !important;
+  --color-primary: var(--primary) !important;
+  --color-primary-foreground: var(--primary-foreground) !important;
+  --color-secondary: var(--secondary) !important;
+  --color-secondary-foreground: var(--secondary-foreground) !important;
+  --color-muted: var(--muted) !important;
+  --color-muted-foreground: var(--muted-foreground) !important;
+  --color-sidebar: var(--sidebar) !important;
+  --color-sidebar-secondary: var(--sidebar-secondary) !important;
+  --color-sidebar-muted: var(--sidebar-muted) !important;
+  --color-card: var(--card) !important;
+  --color-card-border: var(--card-border) !important;
+  --color-border: var(--border) !important;
+  --color-placeholder: var(--placeholder) !important;
+}
+
+/* ============================================================================
+ * 2. Deep Abyssal Backdrop, Workspace Canvas Host & Seam Cleanup
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"] body:not([data-has-browser-hole="true"]):not([data-has-drawer-browser-hole="true"]):not([data-has-three-layer-browser-hole="true"]) {
+  background-color: var(--ocean-bg-base) !important;
+  color: var(--ocean-fg-primary) !important;
+}
+
+:root[data-ocean-theme="active"] body[data-has-browser-hole="true"] {
+  background-color: transparent !important;
+}
+
+/* Host container where #ocean-jellyfish-canvas & #ocean-rays-layer are mounted */
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] {
+  isolation: isolate !important;
+  background-color: var(--ocean-bg-base) !important;
+  background-image:
+    radial-gradient(ellipse 78% 48% at 52% -6%, rgba(var(--ocean-accent-rgb), calc(0.11 * var(--ocean-glow-intensity))) 0%, transparent 66%),
+    radial-gradient(ellipse 56% 44% at 50% 42%, rgba(var(--ocean-accent-rgb), calc(0.055 * var(--ocean-glow-intensity))) 0%, transparent 72%),
+    linear-gradient(180deg, #040c18 0%, var(--ocean-bg-base) 56%, #010409 100%) !important;
+}
+
+/* Keep inner wrappers transparent & eliminate bottom-0 gradient seam above composer (Bug #3 fix) */
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] .agy-home,
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] [data-testid="overview-panel-host"],
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] [data-testid="conversation-view"],
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] [data-main-content-body],
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] .md-sticky-message-bleed,
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] .md-sticky-message-bleed::before,
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] .md-sticky-message-bleed::after,
+:root[data-ocean-theme="active"] [data-testid="conversation-view"] .pointer-events-none[class*="bottom-0"],
+:root[data-ocean-theme="active"] [data-ocean-canvas-host="true"] .pointer-events-none[class*="bottom-0"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Remove dark grey square behind top-right toolbar icons (Bug #2 fix) */
+:root[data-ocean-theme="active"] [data-ocean-tb-clear="true"] {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+:root[data-ocean-theme="active"] .agy-inset-shell {
+  background-color: var(--ocean-bg-base) !important;
+}
+
+/* ============================================================================
+ * 3. Underwater Volumetric Light Rays & Ambient Jellyfish Canvas
+ * ============================================================================ */
+
+#ocean-rays-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: -2 !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  opacity: calc(0.92 * var(--ocean-glow-intensity));
+  transition: opacity 280ms ease;
+}
+
+#ocean-rays-layer[data-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#ocean-rays-layer .ocean-ray {
+  position: absolute;
+  top: -12%;
+  width: 28%;
+  height: 78%;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--ocean-accent-rgb), 0.14) 0%,
+    rgba(var(--ocean-accent-rgb), 0.045) 40%,
+    rgba(var(--ocean-accent-rgb), 0.0) 100%
+  );
+  filter: blur(26px);
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+#ocean-rays-layer .ocean-ray-1 {
+  left: 14%;
+  transform: skewX(-16deg) translate3d(0, 0, 0);
+  animation: ocean-ray-sway-1 14s ease-in-out infinite alternate;
+}
+
+#ocean-rays-layer .ocean-ray-2 {
+  left: 42%;
+  width: 32%;
+  height: 84%;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--ocean-accent-rgb), 0.16) 0%,
+    rgba(var(--ocean-accent-rgb), 0.04) 44%,
+    rgba(var(--ocean-accent-rgb), 0.0) 100%
+  );
+  transform: skewX(-6deg) translate3d(0, 0, 0);
+  animation: ocean-ray-sway-2 18s ease-in-out infinite alternate;
+}
+
+#ocean-rays-layer .ocean-ray-3 {
+  left: 68%;
+  width: 24%;
+  height: 70%;
+  transform: skewX(12deg) translate3d(0, 0, 0);
+  animation: ocean-ray-sway-3 16s ease-in-out infinite alternate;
+}
+
+@keyframes ocean-ray-sway-1 {
+  0%   { transform: skewX(-16deg) translate3d(-1.5%, 0, 0); opacity: 0.65; }
+  100% { transform: skewX(-12deg) translate3d(2%, 0, 0); opacity: 1; }
+}
+
+@keyframes ocean-ray-sway-2 {
+  0%   { transform: skewX(-6deg) translate3d(1.2%, 0, 0); opacity: 0.9; }
+  100% { transform: skewX(-2deg) translate3d(-1.5%, 0, 0); opacity: 0.6; }
+}
+
+@keyframes ocean-ray-sway-3 {
+  0%   { transform: skewX(12deg) translate3d(0, 0, 0); opacity: 0.55; }
+  100% { transform: skewX(8deg) translate3d(-2%, 0, 0); opacity: 0.9; }
+}
+
+#ocean-jellyfish-canvas {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  user-select: none;
+}
+
+/* ============================================================================
+ * 4. Sidebar, + New Conversation, Wave-Flowing Left Divider & Right Inspector
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"] [data-testid="title-menu-bar"] {
+  background-color: var(--ocean-bg-sidebar) !important;
+  border-bottom: 1px solid rgba(var(--ocean-accent-rgb), 0.14) !important;
+}
+
+:root[data-ocean-theme="active"] [role="navigation"][aria-label="Sidebar"],
+:root[data-ocean-theme="active"] [data-testid="conversation-list-sidebar"],
+:root[data-ocean-theme="active"] .bg-sidebar:not([data-has-browser-hole="true"]):not(.browser-hole-ancestor) {
+  background-color: var(--ocean-bg-sidebar) !important;
+  color: var(--ocean-fg-primary) !important;
+}
+
+/* + New Conversation: single clean dark-glass border, zero ring/double border */
+:root[data-ocean-theme="active"] [data-testid="new-conversation-button"] {
+  background: rgba(6, 18, 34, 0.72) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(var(--ocean-accent-rgb), 0.28) !important;
+  color: #f0f9ff !important;
+  --tw-ring-color: transparent !important;
+  box-shadow:
+    inset 0 1px 0 rgba(200, 244, 255, 0.08),
+    0 0 12px rgba(var(--ocean-accent-rgb), calc(0.14 * var(--ocean-glow-intensity))) !important;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="new-conversation-button"]:hover {
+  background: rgba(9, 25, 46, 0.86) !important;
+  border-color: rgba(var(--ocean-accent-rgb), 0.62) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(200, 244, 255, 0.14),
+    0 0 18px rgba(var(--ocean-accent-rgb), calc(0.28 * var(--ocean-glow-intensity))) !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="conversation-row-sidebar"]:hover {
+  background-color: rgba(var(--ocean-accent-rgb), 0.09) !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="conversation-row-sidebar"][data-active="true"],
+:root[data-ocean-theme="active"] [data-testid="conversation-row-sidebar"][aria-current="page"],
+:root[data-ocean-theme="active"] [data-testid="conversation-row-sidebar"][aria-selected="true"] {
+  background: linear-gradient(90deg, rgba(var(--ocean-accent-rgb), 0.18), rgba(var(--ocean-accent-rgb), 0.05)) !important;
+  box-shadow: inset 2px 0 0 var(--ocean-accent) !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="section-header"] {
+  color: var(--ocean-fg-muted) !important;
+}
+
+/* Wave-Flowing Bioluminescent Vertical Left Sidebar Divider
+ * GPU-lightweight: background-position flow + ::after blurred translate3d wave + subtle bloom pulse */
+#ocean-sidebar-divider {
+  position: fixed;
+  top: 30px;
+  bottom: 0;
+  left: 256px;
+  width: 2px;
+  z-index: 45;
+  pointer-events: none !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(var(--ocean-accent-rgb), 0.15) 0%,
+    rgba(var(--ocean-accent-rgb), 0.95) 26%,
+    rgba(186, 244, 255, 1) 42%,
+    rgba(56, 189, 248, 0.42) 64%,
+    rgba(var(--ocean-accent-rgb), 0.15) 84%,
+    rgba(var(--ocean-accent-rgb), 0.85) 100%
+  );
+  background-size: 100% 250%;
+  background-position: 0% 0%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 100%);
+  box-shadow:
+    0 0 8px rgba(var(--ocean-accent-rgb), calc(0.85 * var(--ocean-glow-intensity))),
+    0 0 22px rgba(var(--ocean-accent-rgb), calc(0.45 * var(--ocean-glow-intensity)));
+  overflow: visible;
+  animation:
+    ocean-divider-wave-bg var(--ocean-wave-speed, 6s) ease-in-out infinite,
+    ocean-divider-bloom-pulse var(--ocean-wave-speed, 6s) ease-in-out infinite;
+  transition: opacity 220ms ease;
+}
+
+#ocean-sidebar-divider[data-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Soft blurred traveling wave ribbon using pure GPU transform */
+#ocean-sidebar-divider::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -35%;
+  width: 10px;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(var(--ocean-accent-rgb), 0) 0%,
+    rgba(var(--ocean-accent-rgb), 0.55) 30%,
+    rgba(210, 250, 255, 0.95) 50%,
+    rgba(56, 189, 248, 0.45) 72%,
+    rgba(var(--ocean-accent-rgb), 0) 100%
+  );
+  filter: blur(4px);
+  opacity: calc(0.85 * var(--ocean-glow-intensity));
+  will-change: transform, opacity;
+  animation: ocean-divider-wave-glide var(--ocean-wave-speed, 6s) ease-in-out infinite;
+}
+
+#ocean-sidebar-divider[data-wave="off"] {
+  animation: none !important;
+  background-position: 0% 40%;
+}
+
+#ocean-sidebar-divider[data-wave="off"]::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+@keyframes ocean-divider-wave-bg {
+  0%   { background-position: 0% 0%; }
+  50%  { background-position: 0% 100%; }
+  100% { background-position: 0% 0%; }
+}
+
+@keyframes ocean-divider-bloom-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 7px rgba(var(--ocean-accent-rgb), calc(0.72 * var(--ocean-glow-intensity))),
+      0 0 18px rgba(var(--ocean-accent-rgb), calc(0.36 * var(--ocean-glow-intensity)));
+  }
+  50% {
+    box-shadow:
+      0 0 11px rgba(var(--ocean-accent-rgb), calc(0.96 * var(--ocean-glow-intensity))),
+      0 0 28px rgba(var(--ocean-accent-rgb), calc(0.56 * var(--ocean-glow-intensity)));
+  }
+}
+
+@keyframes ocean-divider-wave-glide {
+  0%   { transform: translate3d(0, 0%, 0); opacity: 0.35; }
+  45%  { opacity: 0.95; }
+  50%  { transform: translate3d(0, 260%, 0); opacity: 0.9; }
+  95%  { opacity: 0.45; }
+  100% { transform: translate3d(0, 0%, 0); opacity: 0.35; }
+}
+
+/* Right Inspector Panel (Overview / Review / Files): subtle balanced 1px cyan divider */
+:root[data-ocean-theme="active"] [data-side-panel-body],
+:root[data-ocean-theme="active"] [data-ocean-inspector="true"] {
+  background-color: var(--ocean-bg-sidebar) !important;
+  border-left: 1px solid rgba(var(--ocean-accent-rgb), 0.14) !important;
+}
+
+/* ============================================================================
+ * 5. Center Antigravity 'A' Logo Bioluminescent Glow
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"] [data-testid="home-greeting"] .home-greeting-mark,
+:root[data-ocean-theme="active"] .dark [data-testid="home-greeting"] .home-greeting-mark,
+:root[data-ocean-theme="active"] [data-testid="home-logo"] svg,
+:root[data-ocean-theme="active"] [data-ocean-hero-logo="true"] {
+  opacity: 1 !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  color: var(--ocean-accent) !important;
+  filter:
+    drop-shadow(0 0 14px rgba(var(--ocean-accent-rgb), 0.65))
+    drop-shadow(0 0 30px rgba(var(--ocean-accent-rgb), 0.32)) !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="home-greeting"] .home-greeting-mark :is(path, polygon, polyline),
+:root[data-ocean-theme="active"] [data-testid="home-logo"] svg :is(path, polygon, polyline),
+:root[data-ocean-theme="active"] [data-ocean-hero-logo="true"] :is(path, polygon, polyline) {
+  fill: var(--ocean-accent) !important;
+  stroke: var(--ocean-accent) !important;
+  stroke-opacity: 0.45 !important;
+}
+
+/* ============================================================================
+ * 6. Quick-Prompt Suggestion Pills ("Build me a web app", etc.)
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"] [data-testid="suggested-actions-section"] > div,
+:root[data-ocean-theme="active"] [data-testid="suggested-actions-section"] > button,
+:root[data-ocean-theme="active"] [data-ocean-suggestion="true"] {
+  background: rgba(6, 18, 32, 0.65) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(var(--ocean-accent-rgb), 0.20) !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 4px 14px rgba(0, 5, 14, 0.34) !important;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="suggested-actions-section"] > div:hover,
+:root[data-ocean-theme="active"] [data-testid="suggested-actions-section"] > button:hover,
+:root[data-ocean-theme="active"] [data-ocean-suggestion="true"]:hover {
+  background: rgba(9, 27, 48, 0.84) !important;
+  border-color: rgba(var(--ocean-accent-rgb), 0.56) !important;
+  box-shadow:
+    0 6px 18px rgba(0, 5, 14, 0.48),
+    0 0 16px rgba(var(--ocean-accent-rgb), calc(0.24 * var(--ocean-glow-intensity))) !important;
+}
+
+/* ============================================================================
+ * 7. Chat Input Composer (.surface-composer) + Subtle Wave Shimmer & Stop Button
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"] .surface-composer {
+  background: rgba(6, 17, 32, 0.74) !important;
+  backdrop-filter: blur(14px) saturate(130%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(130%) !important;
+  border: 1px solid rgba(var(--ocean-accent-rgb), 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(200, 244, 255, 0.10),
+    0 12px 32px rgba(0, 4, 12, 0.60),
+    0 0 18px rgba(var(--ocean-accent-rgb), calc(0.14 * var(--ocean-glow-intensity))) !important;
+  transition: border-color 180ms ease, box-shadow 180ms ease !important;
+}
+
+/* Subtle horizontal bioluminescent wave shimmer along the top rim of the composer */
+:root[data-ocean-theme="active"][data-ocean-wave="on"] .surface-composer::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 3;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(var(--ocean-accent-rgb), 0.12) 25%,
+    rgba(195, 248, 255, 0.78) 50%,
+    rgba(56, 189, 248, 0.22) 75%,
+    transparent 100%
+  );
+  background-size: 240% 100%;
+  background-position: 120% 0%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  opacity: calc(0.75 * var(--ocean-glow-intensity));
+  animation: ocean-composer-shimmer calc(var(--ocean-wave-speed, 6s) * 1.15) ease-in-out infinite;
+}
+
+@keyframes ocean-composer-shimmer {
+  0%   { background-position: 130% 0%; opacity: 0.25; }
+  50%  { background-position: -30% 0%; opacity: 0.8; }
+  100% { background-position: 130% 0%; opacity: 0.25; }
+}
+
+:root[data-ocean-theme="active"] .surface-composer:focus-within {
+  border-color: rgba(var(--ocean-accent-rgb), 0.65) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(200, 244, 255, 0.16),
+    0 14px 36px rgba(0, 4, 12, 0.72),
+    0 0 24px rgba(var(--ocean-accent-rgb), calc(0.24 * var(--ocean-glow-intensity))) !important;
+}
+
+:root[data-ocean-theme="active"] .surface-composer-card {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="send-button"] {
+  background: linear-gradient(135deg, var(--ocean-accent), var(--ocean-accent-deep)) !important;
+  color: #02101c !important;
+  border: 1px solid rgba(200, 248, 255, 0.35) !important;
+  box-shadow: 0 0 14px rgba(var(--ocean-accent-rgb), calc(0.45 * var(--ocean-glow-intensity))) !important;
+}
+
+/* Stop / Cancel running agent button: dark translucent glass + soft coral/crimson glow */
+:root[data-ocean-theme="active"] [data-testid="stop-button"],
+:root[data-ocean-theme="active"] [data-testid="agent-input-box"] [data-tooltip-id="input-send-button-cancel-tooltip"],
+:root[data-ocean-theme="active"] [data-testid="agent-input-box"] button[aria-label*="Stop" i],
+:root[data-ocean-theme="active"] [data-testid="agent-input-box"] button[aria-label*="Cancel" i],
+:root[data-ocean-theme="active"] [data-testid="conversation-row-sidebar"] button[aria-label*="Stop" i] {
+  background: rgba(34, 10, 18, 0.78) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(251, 113, 133, 0.50) !important;
+  color: #fda4af !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 230, 0.14),
+    0 0 14px rgba(244, 63, 94, 0.30) !important;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease !important;
+}
+
+:root[data-ocean-theme="active"] [data-testid="stop-button"]:hover,
+:root[data-ocean-theme="active"] [data-testid="agent-input-box"] [data-tooltip-id="input-send-button-cancel-tooltip"]:hover,
+:root[data-ocean-theme="active"] [data-testid="agent-input-box"] button[aria-label*="Stop" i]:hover,
+:root[data-ocean-theme="active"] [data-testid="agent-input-box"] button[aria-label*="Cancel" i]:hover,
+:root[data-ocean-theme="active"] [data-testid="conversation-row-sidebar"] button[aria-label*="Stop" i]:hover {
+  background: rgba(58, 14, 26, 0.88) !important;
+  border-color: rgba(251, 113, 133, 0.82) !important;
+  color: #ffe4e6 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 230, 0.22),
+    0 0 20px rgba(244, 63, 94, 0.48) !important;
+}
+
+/* ============================================================================
+ * 8. Clean Single-Frame Popovers & Menus (Bug #1 Fix: Zero Nested Double Borders!)
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"] [role="menu"]:not(:empty),
+:root[data-ocean-theme="active"] [role="listbox"]:not(:empty),
+:root[data-ocean-theme="active"] [role="dialog"]:not(#ocean-settings-panel),
+:root[data-ocean-theme="active"] [role="alertdialog"],
+:root[data-ocean-theme="active"] [data-mention-menu],
+:root[data-ocean-theme="active"] .settings-modal-container,
+:root[data-ocean-theme="active"] [data-radix-menu-content],
+:root[data-ocean-theme="active"] [data-radix-popper-content-wrapper] > [data-side]:not([role="tooltip"]) {
+  --border: rgba(var(--ocean-accent-rgb), 0.09) !important;
+  --card-border: rgba(var(--ocean-accent-rgb), 0.08) !important;
+  background: #06101e !important;
+  background-color: #06101e !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(var(--ocean-accent-rgb), 0.22) !important;
+  box-shadow:
+    0 18px 46px rgba(0, 3, 10, 0.86),
+    0 0 18px rgba(var(--ocean-accent-rgb), 0.10) !important;
+  color: #e6f3ff !important;
+}
+
+/* Visually balanced top & bottom padding on dropdown menus/popovers (accounts for native footer spacing) */
+:root[data-ocean-theme="active"] :is(
+  [role="menu"]:not(:empty),
+  [role="listbox"]:not(:empty),
+  [data-radix-menu-content],
+  [data-radix-popper-content-wrapper] > [data-side]:not([role="tooltip"])
+) {
+  padding-top: 6px !important;
+  padding-bottom: 2px !important;
+}
+
+:root[data-ocean-theme="active"] :is(
+  [role="menu"]:not(:empty),
+  [role="listbox"]:not(:empty),
+  [data-radix-menu-content],
+  [data-radix-popper-content-wrapper] > [data-side]:not([role="tooltip"])
+) > :is([data-testid="model-selector-panel"], .bg-card, .bg-popover) {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+/* Strip duplicate nested wrapper cards inside popovers & menus without stripping submenus */
+:root[data-ocean-theme="active"] :is(
+  [role="menu"],
+  [role="listbox"],
+  [role="dialog"]:not(#ocean-settings-panel),
+  [data-radix-menu-content],
+  [data-radix-popper-content-wrapper] > [data-side]:not([role="tooltip"])
+) :is(
+  [data-testid="model-selector-panel"],
+  .bg-card,
+  .bg-popover
+):not([role="menu"]):not([role="listbox"]):not([role="dialog"]):not([data-side]):not([data-radix-menu-content]) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root[data-ocean-theme="active"] [role="menuitem"]:hover,
+:root[data-ocean-theme="active"] [role="menuitem"][data-highlighted],
+:root[data-ocean-theme="active"] [role="option"]:hover,
+:root[data-ocean-theme="active"] [role="option"][aria-selected="true"],
+:root[data-ocean-theme="active"] [role="option"][data-highlighted] {
+  background-color: rgba(var(--ocean-accent-rgb), 0.14) !important;
+  color: #f4fbff !important;
+}
+
+/* ============================================================================
+ * 9. Selection & Scrollbars
+ * ============================================================================ */
+
+/* Selection & Scrollbars */
+:root[data-ocean-theme="active"] ::selection {
+  background: rgba(var(--ocean-accent-rgb), 0.32) !important;
+  color: #f4fbff !important;
+}
+
+:root[data-ocean-theme="active"] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+:root[data-ocean-theme="active"] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:root[data-ocean-theme="active"] ::-webkit-scrollbar-thumb {
+  background: rgba(var(--ocean-accent-rgb), 0.24);
+  border-radius: 999px;
+}
+
+:root[data-ocean-theme="active"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--ocean-accent-rgb), 0.48);
+}
+
+/* ============================================================================
+ * 10. Custom Jellyfish Cursor Mode (Hide standard arrow except text inputs)
+ * ============================================================================ */
+
+:root[data-ocean-theme="active"][data-ocean-cursor="custom"],
+:root[data-ocean-theme="active"][data-ocean-cursor="custom"] * {
+  cursor: none !important;
+}
+
+:root[data-ocean-theme="active"][data-ocean-cursor="custom"] :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+  textarea,
+  [contenteditable="true"],
+  [contenteditable=""],
+  [role="textbox"],
+  [role="combobox"],
+  .monaco-editor .view-lines,
+  .xterm-screen
+) {
+  cursor: text !important;
+}
+
+/* ============================================================================
+ * 11. Cursor Canvas & Optional Mascot Layer (Strictly Click-Through)
+ * ============================================================================ */
+
+#ocean-cursor-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 2147483000;
+  pointer-events: none !important;
+  user-select: none;
+}
+
+#ocean-mascot-layer {
+  position: fixed;
+  z-index: 99985;
+  pointer-events: none !important;
+  user-select: none;
+  transform-origin: bottom center;
+  transition: opacity 220ms ease;
+  will-change: transform, opacity;
+}
+
+#ocean-mascot-layer[data-hidden="true"] {
+  display: none !important;
+}
+
+#ocean-mascot-layer img {
+  display: block;
+  max-width: 160px;
+  max-height: 180px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  pointer-events: none !important;
+  filter: drop-shadow(0 6px 18px rgba(0, 6, 16, 0.7))
+          drop-shadow(0 0 12px rgba(var(--ocean-accent-rgb), 0.24));
+}
+
+/* ============================================================================
+ * 12. Floating Settings Trigger & Dark-Glass Live Customizer Panel
+ * ============================================================================ */
+
+#ocean-settings-root {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 99999;
+  font-family: 'Google Sans Flex', 'Google Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #e6f3ff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+#ocean-settings-root *,
+#ocean-settings-root *::before,
+#ocean-settings-root *::after {
+  box-sizing: border-box;
+}
+
+#ocean-settings-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.36);
+  background: rgba(5, 14, 28, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #e6f3ff;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow:
+    0 8px 24px rgba(0, 4, 12, 0.56),
+    0 0 14px rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.16);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 140ms ease, background-color 160ms ease;
+}
+
+#ocean-settings-trigger:hover {
+  border-color: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.72);
+  background: rgba(7, 21, 40, 0.94);
+  box-shadow:
+    0 10px 28px rgba(0, 4, 12, 0.65),
+    0 0 20px rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.32);
+}
+
+#ocean-settings-trigger:active {
+  transform: scale(0.97);
+}
+
+#ocean-settings-trigger:focus-visible,
+#ocean-settings-panel button:focus-visible,
+#ocean-settings-panel input:focus-visible,
+#ocean-settings-panel select:focus-visible {
+  outline: 2px solid var(--ocean-accent, #00d4ff) !important;
+  outline-offset: 2px !important;
+}
+
+#ocean-settings-root .ocean-trigger-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--ocean-accent, #00d4ff);
+  flex-shrink: 0;
+}
+
+#ocean-settings-trigger[data-theme-off="true"] {
+  border-color: rgba(148, 175, 199, 0.32);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+#ocean-settings-trigger[data-theme-off="true"] .ocean-trigger-icon {
+  color: #8eb4d0;
+}
+
+#ocean-settings-panel {
+  position: absolute;
+  bottom: 48px;
+  right: 0;
+  width: 356px;
+  max-width: calc(100vw - 32px);
+  max-height: min(78vh, 700px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.28);
+  background: #06101e;
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  box-shadow:
+    0 24px 56px rgba(0, 3, 10, 0.86),
+    0 0 28px rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.14);
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.98);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.2, 0, 0, 1), visibility 180ms ease;
+}
+
+#ocean-settings-panel[data-open="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.ocean-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  border-bottom: 1px solid rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.16);
+  background: rgba(7, 20, 38, 0.72);
+}
+
+.ocean-panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ocean-panel-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #f0f9ff;
+}
+
+.ocean-panel-close {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #9cc0db;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.ocean-panel-close:hover {
+  background: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.14);
+  color: #ffffff;
+}
+
+.ocean-panel-body {
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ocean-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.11);
+}
+
+.ocean-section:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.ocean-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #79b8d9;
+}
+
+.ocean-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ocean-row-label {
+  font-size: 12.5px;
+  color: #dfeffc;
+  cursor: pointer;
+}
+
+.ocean-row-sub {
+  font-size: 11px;
+  color: #88acc8;
+}
+
+.ocean-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(3, 10, 20, 0.78);
+  border: 1px solid rgba(156, 192, 219, 0.18);
+}
+
+.ocean-seg-btn {
+  min-height: 30px;
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9cc0db;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  text-align: center;
+}
+
+.ocean-seg-btn:hover {
+  color: #e6f3ff;
+  background: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.08);
+}
+
+.ocean-seg-btn[aria-pressed="true"] {
+  background: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.18);
+  border-color: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.52);
+  color: #ffffff;
+}
+
+.ocean-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.ocean-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ocean-switch-track {
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(120, 155, 184, 0.28);
+  border: 1px solid rgba(156, 192, 219, 0.24);
+  transition: background-color 160ms ease, border-color 160ms ease;
+  position: relative;
+}
+
+.ocean-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e6f3ff;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ocean-switch input:checked + .ocean-switch-track {
+  background: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.78);
+  border-color: var(--ocean-accent, #00d4ff);
+}
+
+.ocean-switch input:checked + .ocean-switch-track::after {
+  transform: translate3d(16px, 0, 0);
+  background: #02101c;
+}
+
+.ocean-switch input:focus-visible + .ocean-switch-track {
+  outline: 2px solid var(--ocean-accent, #00d4ff);
+  outline-offset: 2px;
+}
+
+.ocean-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ocean-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #b7d5ec;
+}
+
+.ocean-slider-val {
+  font-variant-numeric: tabular-nums;
+  color: var(--ocean-accent, #00d4ff);
+  font-weight: 500;
+}
+
+.ocean-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(156, 192, 219, 0.26);
+  background: rgba(6, 17, 32, 0.88);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.ocean-num-wrap:focus-within {
+  border-color: var(--ocean-accent, #00d4ff);
+  box-shadow: 0 0 0 2px rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.18);
+}
+
+.ocean-num-input {
+  width: 52px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ocean-accent, #00d4ff);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+  cursor: text !important;
+}
+
+.ocean-num-unit {
+  font-size: 11px;
+  color: #8eb4d0;
+  user-select: none;
+}
+
+.ocean-range {
+  width: 100%;
+  height: 5px;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 999px;
+  background: rgba(156, 192, 219, 0.22);
+  cursor: pointer;
+}
+
+.ocean-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--ocean-accent, #00d4ff);
+  border: 2px solid #04101f;
+  box-shadow: 0 0 8px rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.55);
+  cursor: pointer;
+}
+
+.ocean-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.ocean-preset-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(156, 192, 219, 0.2);
+  background: rgba(8, 22, 42, 0.65);
+  color: #cde3f5;
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.ocean-preset-btn:hover {
+  border-color: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.55);
+  background: rgba(11, 30, 56, 0.85);
+}
+
+.ocean-preset-btn[data-active="true"] {
+  border-color: var(--ocean-accent, #00d4ff);
+  background: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.15);
+  color: #ffffff;
+}
+
+.ocean-preset-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.ocean-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ocean-color-input {
+  width: 40px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid rgba(156, 192, 219, 0.32);
+  background: rgba(6, 17, 32, 0.9);
+  cursor: pointer;
+}
+
+.ocean-select {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(156, 192, 219, 0.26);
+  background: rgba(7, 20, 38, 0.92);
+  color: #e6f3ff;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.ocean-mascot-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ocean-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 33px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(156, 192, 219, 0.26);
+  background: rgba(10, 26, 48, 0.82);
+  color: #e6f3ff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  flex: 1;
+}
+
+.ocean-btn:hover {
+  background: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.16);
+  border-color: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.55);
+}
+
+.ocean-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ocean-btn-danger {
+  border-color: rgba(251, 113, 133, 0.4);
+  background: rgba(127, 29, 45, 0.35);
+  color: #fecdd3;
+}
+
+.ocean-btn-danger:hover {
+  border-color: rgba(251, 113, 133, 0.78);
+  background: rgba(159, 18, 57, 0.52);
+  color: #ffffff;
+}
+
+.ocean-mascot-status {
+  font-size: 11.5px;
+  color: #8db3d1;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(8, 22, 42, 0.6);
+  border: 1px dashed rgba(156, 192, 219, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ocean-mascot-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: rgba(2, 6, 13, 0.65);
+  flex-shrink: 0;
+}
+
+.ocean-custom-xy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ocean-toast {
+  font-size: 11.5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.16);
+  border: 1px solid rgba(var(--ocean-accent-rgb, 0, 212, 255), 0.36);
+  color: #e6f6ff;
+  display: none;
+}
+
+.ocean-toast[data-visible="true"] {
+  display: block;
+}
+
+.ocean-confirm-box {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(88, 18, 34, 0.52);
+  border: 1px solid rgba(251, 113, 133, 0.48);
+  color: #ffe4e6;
+  font-size: 12px;
+}
+
+.ocean-confirm-box[data-visible="true"] {
+  display: flex;
+}
+
+/* ============================================================================
+ * 13. Accessibility: Reduced Motion
+ * ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  #ocean-rays-layer .ocean-ray,
+  #ocean-sidebar-divider,
+  #ocean-sidebar-divider::after,
+  .surface-composer::before {
+    animation: none !important;
+  }
+}

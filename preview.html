@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Abyssal Gravity - Antigravity 2.x Preview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Google Sans Flex', 'Google Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #111114;
+      color: #e4e6eb;
+    }
+    .agy-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    [data-testid="title-menu-bar"] {
+      height: 30px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; font-size: 12px; color: #9ca3af; background: #111216; flex-shrink: 0;
+    }
+    .agy-inset-shell { display: flex; flex: 1; min-height: 0; background: #111114; }
+    [role="navigation"][aria-label="Sidebar"] {
+      width: 256px; flex-shrink: 0; display: flex; flex-direction: column;
+      padding: 12px 10px; background: #121318; gap: 6px;
+    }
+    [data-testid="new-conversation-button"] {
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
+      text-decoration: none; color: #f3f4f6; font-size: 13px; font-weight: 500;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12);
+    }
+    [data-testid="section-header"] { margin-top: 10px; padding: 4px 10px; font-size: 11px; color: #7c8594; text-transform: uppercase; }
+    [data-testid="conversation-row-sidebar"] { display: flex; justify-content: space-between; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; color: #d6e4f2; }
+    .agy-sheet { flex: 1; display: flex; min-width: 0; min-height: 0; position: relative; }
+    .center-col { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .pane-header {
+      height: 40px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; font-size: 12.5px; color: #9ca3af; background: #0f1117; border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    /* Exact Antigravity opaque center host that previously covered body canvas! */
+    .center-pane-host {
+      flex: 1; min-height: 0; display: flex; flex-direction: column;
+      position: relative; overflow: hidden; background: #12151c;
+    }
+    [data-testid="overview-panel-host"] { flex: 1; display: flex; flex-direction: column; position: relative; min-height: 0; }
+    .agy-home {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px 20px 24px; gap: 20px; position: relative;
+    }
+    /* Antigravity's native faint watermark style on .home-greeting-mark */
+    .home-greeting-mark {
+      opacity: 0.15;
+      -webkit-mask-image: linear-gradient(rgb(0, 0, 0) 35%, transparent 100%);
+      mask-image: linear-gradient(rgb(0, 0, 0) 35%, transparent 100%);
+      color: #fafafa;
+    }
+    [data-testid="home-greeting"] { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .home-greeting-title { font-size: 28px; font-weight: 400; color: #eef6ff; }
+    [data-testid="suggested-actions-section"] {
+      display: flex; flex-direction: column; gap: 6px; width: min(560px, 100%);
+    }
+    [data-testid="suggested-actions-section"] > div {
+      display: flex; align-items: center; width: 100%; border-radius: 8px;
+    }
+    [data-testid="suggested-actions-section"] button {
+      flex: 1; padding: 8px 14px; background: transparent; border: none; color: #d6e8f8;
+      text-align: left; font-size: 13px; cursor: pointer;
+    }
+    [data-testid="agent-input-box"] { width: min(640px, 100%); display: flex; flex-direction: column; }
+    .surface-composer {
+      position: relative; padding: 1px; border-radius: 16px; background: rgba(255,255,255,0.14);
+    }
+    .tb-cluster {
+      position: relative; display: flex; align-items: center; gap: 6px; padding: 2px 8px; background: var(--shell-canvas, #111114);
+    }
+    [data-testid="custom-window-controls"] { display: flex; align-items: center; gap: 6px; }
+    [data-testid="custom-window-controls"] button {
+      width: 24px; height: 22px; background: transparent; border: none; color: #9ca3af; cursor: pointer;
+    }
+    #demo-usage-popover {
+      display: none; position: fixed; bottom: 132px; left: 50%; transform: translateX(-50%);
+      width: 320px; border-radius: 12px; padding: 10px; z-index: 600;
+    }
+    #demo-usage-popover[data-open="true"] { display: block; }
+    #demo-usage-popover .bg-card { border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .usage-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+    .surface-composer-card {
+      padding: 10px 14px; border-radius: 15px; background: #181a20; display: flex; flex-direction: column; gap: 10px;
+    }
+    .composer-input { width: 100%; background: transparent; border: none; color: #eef6ff; font-size: 14px; outline: none; }
+    .composer-footer { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #93b4cf; }
+    [data-testid="send-button"] { width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer; }
+    [data-testid="stop-button"] { padding: 5px 12px; border-radius: 999px; border: none; cursor: pointer; }
+    [data-side-panel-body] {
+      width: 260px; flex-shrink: 0; background: #121318; padding: 14px; font-size: 12.5px; color: #9cb8d0;
+    }
+  </style>
+  <link rel="stylesheet" href="./custom.css" />
+</head>
+<body class="theme-standalone dark dark-theme theme-dark" data-ocean-preview="true">
+  <div class="agy-shell">
+    <div data-testid="title-menu-bar">
+      <span>Workspace &nbsp; View &nbsp; Window</span>
+      <div data-testid="custom-window-controls">
+        <button type="button" data-testid="window-control-minimize" aria-label="Minimize"><svg width="10" height="10"></svg></button>
+        <button type="button" data-testid="window-control-maximize" aria-label="Maximize"><svg width="10" height="10"></svg></button>
+        <button type="button" data-testid="window-control-close" aria-label="Close"><svg width="10" height="10"></svg></button>
+      </div>
+    </div>
+    <div class="agy-inset-shell">
+      <div role="navigation" aria-label="Sidebar">
+        <a href="#new" data-testid="new-conversation-button">+ New Conversation</a>
+        <div data-testid="section-header">Unread</div>
+        <div data-testid="conversation-row-sidebar" data-active="true"><span>Deep Ocean Overlay Engine</span></div>
+        <div data-testid="conversation-row-sidebar"><span>Fix Console Storage Errors</span></div>
+      </div>
+      <div class="agy-sheet">
+        <div class="center-col">
+          <div class="pane-header">
+            <span>Workspace &nbsp; View &nbsp; Window</span>
+            <div class="tb-cluster">
+              <button type="button" data-testid="titlebar-more-actions" style="background:none;border:none;color:#cbd5e1;cursor:pointer;">&#8942;</button>
+              <button type="button" data-testid="toggle-aux-sidebar" style="background:none;border:none;color:#cbd5e1;cursor:pointer;">&#9635;</button>
+            </div>
+          </div>
+          <div class="center-pane-host">
+            <div data-testid="overview-panel-host">
+              <div class="agy-home">
+                <div data-testid="home-greeting">
+                  <svg class="home-greeting-mark" viewBox="0 0 180 180" width="96" height="96" fill="none">
+                    <path d="M144.248 149.062C151.748 154.688 162.998 150.938 152.685 140.625C121.748 110.625 128.31 28.125 89.8727 28.125C51.4352 28.125 57.9977 110.625 27.0602 140.625C15.8102 151.875 27.9977 154.688 35.4977 149.062C64.5602 129.375 62.6852 94.6875 89.8727 94.6875C117.06 94.6875 115.185 129.375 144.248 149.062Z" fill="currentColor"/>
+                  </svg>
+                  <h1 class="home-greeting-title">Hey Riefu's, what should we build today?</h1>
+                </div>
+                <div data-testid="suggested-actions-section">
+                  <div><button type="button">Build me a web app</button></div>
+                  <div><button type="button">Add a Gemini feature to my app</button></div>
+                  <div><button type="button">Bring over my setup from other Agentic Developer Tools</button></div>
+                </div>
+                <div data-testid="agent-input-box">
+                  <div class="surface-composer">
+                    <div class="surface-composer-card">
+                      <input class="composer-input" type="text" placeholder="Ask anything, @ to mention, / for actions" />
+                      <div class="composer-footer">
+                        <button id="demo-usage-btn" type="button" style="background:none;border:none;color:#93b4cf;cursor:pointer;">+ Gemini 4 Neon &#9662;</button>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                          <button type="button" data-testid="stop-button">Stop</button>
+                          <button type="button" data-testid="send-button">&#8593;</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-side-panel-body>
+          <strong>Overview &nbsp; Review &nbsp; Files</strong>
+          <p style="margin-top:10px;">Right inspector panel. Ambient jellyfish stay natively clipped inside .center-pane-host.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="demo-usage-popover" role="menu" data-open="false">
+    <div class="bg-card" data-testid="model-selector-panel">
+      <div class="usage-row"><strong>Gemini Models</strong><span></span></div>
+      <div class="usage-row"><span>Weekly limit</span><span>91% left</span></div>
+      <div class="usage-row"><span>5h limit</span><span>67% left</span></div>
+      <div class="usage-row" style="margin-top:6px;"><strong>Claude and GPT models</strong><span></span></div>
+      <div class="usage-row"><span>Weekly limit</span><span>100% left</span></div>
+    </div>
+    <div class="usage-row" style="padding:4px 8px;"><span>View Usage</span><span>&rsaquo;</span></div>
+  </div>
+  <script>
+    document.getElementById('demo-usage-btn').addEventListener('click', () => {
+      const pop = document.getElementById('demo-usage-popover');
+      pop.setAttribute('data-open', pop.getAttribute('data-open') === 'true' ? 'false' : 'true');
+    });
+  </script>
+  <script src="./theme-runtime.js"></script>
+</body>
+</html>
