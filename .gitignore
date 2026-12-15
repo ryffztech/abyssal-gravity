@@ -2,5 +2,6 @@ daemon.pid
 *.tmp-*
 assets/*
 !assets/.gitkeep
+!assets/preview-*.png
 .DS_Store
 Thumbs.db

@@ -39,7 +39,8 @@
       waveGlow: true,
       waveSpeed: 6.0,
       sidebarDividerPulse: true,
-      volumetricRays: true
+      volumetricRays: true,
+      macTrafficLights: true
     },
     mascot: {
       enabled: false,
@@ -155,7 +156,8 @@
         waveGlow,
         waveSpeed: clampNum(src.effects?.waveSpeed, 3.0, 12.0, DEFAULT_CONFIG.effects.waveSpeed),
         sidebarDividerPulse: waveGlow,
-        volumetricRays: typeof src.effects?.volumetricRays === 'boolean' ? src.effects.volumetricRays : DEFAULT_CONFIG.effects.volumetricRays
+        volumetricRays: typeof src.effects?.volumetricRays === 'boolean' ? src.effects.volumetricRays : DEFAULT_CONFIG.effects.volumetricRays,
+        macTrafficLights: typeof src.effects?.macTrafficLights === 'boolean' ? src.effects.macTrafficLights : DEFAULT_CONFIG.effects.macTrafficLights
       },
       mascot: {
         enabled: typeof src.mascot?.enabled === 'boolean' ? src.mascot.enabled : DEFAULT_CONFIG.mascot.enabled,
@@ -315,6 +317,68 @@
   const settingsRoot = document.createElement('div');
   settingsRoot.id = 'ocean-settings-root';
   settingsRoot.setAttribute('data-ocean-ui', 'true');
+
+  // macOS Traffic-Light Window Controls (left side of title-menu-bar, classic Red -> Yellow -> Green order)
+  const trafficLightsEl = document.createElement('div');
+  trafficLightsEl.id = 'ocean-traffic-lights';
+  trafficLightsEl.setAttribute('data-ocean-ui', 'true');
+  trafficLightsEl.setAttribute('data-hidden', 'true');
+  trafficLightsEl.setAttribute('role', 'group');
+  trafficLightsEl.setAttribute('aria-label', 'Window controls');
+
+  const tlCloseBtn = document.createElement('button');
+  tlCloseBtn.type = 'button';
+  tlCloseBtn.className = 'ocean-tl-btn ocean-tl-close';
+  tlCloseBtn.setAttribute('aria-label', 'Close window');
+  tlCloseBtn.title = 'Close';
+  tlCloseBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try {
+      window.electronNative?.close?.();
+    } catch {}
+  });
+
+  const tlMinBtn = document.createElement('button');
+  tlMinBtn.type = 'button';
+  tlMinBtn.className = 'ocean-tl-btn ocean-tl-min';
+  tlMinBtn.setAttribute('aria-label', 'Minimize window');
+  tlMinBtn.title = 'Minimize';
+  tlMinBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try {
+      window.electronNative?.minimize?.();
+    } catch {}
+  });
+
+  const tlMaxBtn = document.createElement('button');
+  tlMaxBtn.type = 'button';
+  tlMaxBtn.className = 'ocean-tl-btn ocean-tl-max';
+  tlMaxBtn.setAttribute('aria-label', 'Maximize or restore window');
+  tlMaxBtn.title = 'Maximize / Restore';
+  tlMaxBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try {
+      const api = window.electronNative;
+      if (!api) return;
+      if (typeof api.isMaximized === 'function') {
+        Promise.resolve(api.isMaximized())
+          .then((maximized) => {
+            if (maximized && typeof api.unmaximize === 'function') {
+              api.unmaximize();
+            } else if (typeof api.maximize === 'function') {
+              api.maximize();
+            }
+          })
+          .catch(() => api.maximize?.());
+      } else {
+        api.maximize?.();
+      }
+    } catch {}
+  });
+
+  trafficLightsEl.appendChild(tlCloseBtn);
+  trafficLightsEl.appendChild(tlMinBtn);
+  trafficLightsEl.appendChild(tlMaxBtn);
 
   // ==========================================================================
   // 3. Exact Workspace Container Discovery & Native Canvas Mounting
@@ -480,6 +544,31 @@
     }
   }
 
+  function syncTrafficLights() {
+    if (destroyed) return;
+    const root = document.documentElement;
+    const canControl = typeof window.electronNative?.close === 'function' || document.body?.hasAttribute('data-ocean-preview');
+    const shouldShow = state.enabled && state.effects.macTrafficLights && canControl;
+
+    if (!shouldShow) {
+      trafficLightsEl.setAttribute('data-hidden', 'true');
+      if (root) root.removeAttribute('data-ocean-traffic-mounted');
+      return;
+    }
+
+    const titleMenuBar = document.querySelector('[data-testid="title-menu-bar"]');
+    if (isElementVisible(titleMenuBar)) {
+      if (titleMenuBar.firstElementChild !== trafficLightsEl) {
+        titleMenuBar.prepend(trafficLightsEl);
+      }
+      trafficLightsEl.setAttribute('data-hidden', 'false');
+      if (root) root.setAttribute('data-ocean-traffic-mounted', 'true');
+    } else {
+      trafficLightsEl.setAttribute('data-hidden', 'true');
+      if (root) root.removeAttribute('data-ocean-traffic-mounted');
+    }
+  }
+
   function computeDepthColors(depth) {
     const t = (clampNum(depth, 0.5, 1.0, 0.92) - 0.5) / 0.5;
     const baseR = Math.round(lerp(11, 2, t));
@@ -535,6 +624,7 @@
 
     isActiveChat = detectActiveConversationState();
     tagDynamicSemanticElements();
+    syncTrafficLights();
     syncMascotPlacement(sidebarRight, sidebarVisible);
   }
 
@@ -597,6 +687,7 @@
       root.setAttribute('data-ocean-theme', 'active');
       root.setAttribute('data-ocean-divider', state.effects.sidebarDividerGlow ? 'on' : 'off');
       root.setAttribute('data-ocean-wave', state.effects.waveGlow && !prefersReducedMotion ? 'on' : 'off');
+      root.setAttribute('data-ocean-traffic', state.effects.macTrafficLights ? 'on' : 'off');
       if (state.effects.cursorMode === 'custom' && !prefersReducedMotion) {
         root.setAttribute('data-ocean-cursor', 'custom');
       } else {
@@ -616,6 +707,8 @@
       root.removeAttribute('data-ocean-theme');
       root.removeAttribute('data-ocean-divider');
       root.removeAttribute('data-ocean-wave');
+      root.removeAttribute('data-ocean-traffic');
+      root.removeAttribute('data-ocean-traffic-mounted');
       root.removeAttribute('data-ocean-cursor');
       root.style.removeProperty('--ocean-wave-speed');
     }
@@ -1660,6 +1753,14 @@
     });
     controls.volumetricRays = raysToggle.input;
     secFx.appendChild(raysToggle.row);
+
+    const trafficToggle = createToggleRow('ocean-ctrl-traffic', 'macOS Traffic-Light Buttons', state.effects.macTrafficLights, (v) => {
+      state.effects.macTrafficLights = v;
+      applyThemeStyles();
+      persistConfig(true);
+    });
+    controls.macTrafficLights = trafficToggle.input;
+    secFx.appendChild(trafficToggle.row);
     body.appendChild(secFx);
 
     // --- Section 4: Optional Custom Mascot / Sticker ---
@@ -2009,6 +2110,7 @@
     setSliderControl(controls.waveSpeed, state.effects.waveSpeed);
     controls.waveSpeed.wrap.style.display = state.effects.waveGlow ? 'flex' : 'none';
     controls.volumetricRays.checked = state.effects.volumetricRays;
+    controls.macTrafficLights.checked = state.effects.macTrafficLights;
 
     controls.mascotEnabled.checked = state.mascot.enabled;
     controls.mascotPosition.value = state.mascot.position;
@@ -2158,6 +2260,7 @@
       'ocean-jellyfish-canvas',
       'ocean-cursor-canvas',
       'ocean-sidebar-divider',
+      'ocean-traffic-lights',
       'ocean-mascot-layer',
       'ocean-settings-root'
     ]) {
@@ -2180,6 +2283,8 @@
       root.removeAttribute('data-ocean-theme');
       root.removeAttribute('data-ocean-divider');
       root.removeAttribute('data-ocean-wave');
+      root.removeAttribute('data-ocean-traffic');
+      root.removeAttribute('data-ocean-traffic-mounted');
       root.removeAttribute('data-ocean-cursor');
       for (const prop of [
         '--ocean-accent',

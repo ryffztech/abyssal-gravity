@@ -56,7 +56,8 @@ const DEFAULT_CONFIG = {
     waveGlow: true,
     waveSpeed: 6.0,
     sidebarDividerPulse: true,
-    volumetricRays: true
+    volumetricRays: true,
+    macTrafficLights: true
   },
   mascot: {
     enabled: false,

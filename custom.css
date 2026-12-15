@@ -589,8 +589,8 @@
   [data-radix-menu-content],
   [data-radix-popper-content-wrapper] > [data-side]:not([role="tooltip"])
 ) {
-  padding-top: 6px !important;
-  padding-bottom: 2px !important;
+  padding-top: 9px !important;
+  padding-bottom: 5px !important;
 }
 
 :root[data-ocean-theme="active"] :is(
@@ -633,8 +633,92 @@
 }
 
 /* ============================================================================
- * 9. Selection & Scrollbars
+ * 9. macOS Traffic-Light Window Controls (Left of Titlebar Menu)
  * ============================================================================ */
+
+:root[data-ocean-theme="active"][data-ocean-traffic="on"][data-ocean-traffic-mounted="true"] [data-testid="custom-window-controls"] {
+  display: none !important;
+}
+
+#ocean-traffic-lights {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 10px;
+  padding: 0 2px;
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+}
+
+#ocean-traffic-lights[data-hidden="true"] {
+  display: none !important;
+}
+
+#ocean-traffic-lights .ocean-tl-btn {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 130ms ease, transform 110ms ease;
+}
+
+#ocean-traffic-lights .ocean-tl-btn::after {
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(38, 12, 10, 0.82);
+  opacity: 0;
+  transition: opacity 110ms ease;
+  pointer-events: none;
+}
+
+#ocean-traffic-lights:hover .ocean-tl-btn::after {
+  opacity: 1;
+}
+
+#ocean-traffic-lights .ocean-tl-close {
+  background: #ff5f57;
+  border: 0.5px solid rgba(224, 68, 62, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 6px rgba(255, 95, 87, 0.35);
+}
+#ocean-traffic-lights .ocean-tl-close::after {
+  content: "\00d7";
+}
+
+#ocean-traffic-lights .ocean-tl-min {
+  background: #febc2e;
+  border: 0.5px solid rgba(222, 161, 35, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 6px rgba(254, 188, 46, 0.30);
+}
+#ocean-traffic-lights .ocean-tl-min::after {
+  content: "\2212";
+}
+
+#ocean-traffic-lights .ocean-tl-max {
+  background: #28c840;
+  border: 0.5px solid rgba(26, 171, 41, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 0 6px rgba(40, 200, 64, 0.30);
+}
+#ocean-traffic-lights .ocean-tl-max::after {
+  content: "+";
+}
+
+#ocean-traffic-lights .ocean-tl-btn:active {
+  transform: scale(0.92);
+  filter: brightness(0.88);
+}
+
+#ocean-traffic-lights .ocean-tl-btn:focus-visible {
+  outline: 2px solid var(--ocean-accent, #00d4ff) !important;
+  outline-offset: 2px !important;
+}
+
+/* Selection & Scrollbars */
 
 /* Selection & Scrollbars */
 :root[data-ocean-theme="active"] ::selection {
